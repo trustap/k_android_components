@@ -1,0 +1,296 @@
+# Trustap Components for Android
+
+Trustap's escrow checkout, native in your marketplace app: the buyer pays
+through Trustap, and buyer and seller follow the transaction to its end
+without leaving the app. Four Jetpack Compose components — payment, the
+orders list, a transaction's overview and identity verification — on Stripe's
+native PaymentSheet and Connect, with no web views. They are the native
+counterpart of Trustap Components for the web and iOS, with the same
+components, copy and backend contract.
+
+## Installation
+
+This repository is a Maven repository: each release adds
+`com/trustap/kijiji_components_android/<version>/` (the AAR with its POM,
+Gradle module metadata and javadoc) and a git tag `<version>`;
+[CHANGELOG.md](CHANGELOG.md) lists the versions. The coordinate is
+`com.trustap:kijiji_components_android`, from `1.0.0`. The repository is
+public, so Gradle reads it over HTTPS as it reads any public Maven
+repository, at
+
+```
+https://raw.githubusercontent.com/trustap/k_android_components/main
+```
+
+### Gradle
+
+Add the repository for the `com.trustap` group only:
+
+```kotlin
+// settings.gradle.kts
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        exclusiveContent {
+            forRepository {
+                maven { url = uri("https://raw.githubusercontent.com/trustap/k_android_components/main") }
+            }
+            filter { includeGroup("com.trustap") }
+        }
+    }
+}
+
+// app/build.gradle.kts
+dependencies {
+    implementation("com.trustap:kijiji_components_android:<version>")
+}
+```
+
+In Groovy:
+
+```groovy
+// settings.gradle
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        exclusiveContent {
+            forRepository {
+                maven { url = 'https://raw.githubusercontent.com/trustap/k_android_components/main' }
+            }
+            filter { includeGroup('com.trustap') }
+        }
+    }
+}
+
+// app/build.gradle
+dependencies {
+    implementation 'com.trustap:kijiji_components_android:<version>'
+}
+```
+
+An app that declares its repositories in the root `build.gradle(.kts)`
+(`allprojects { repositories { … } }`) adds the same `exclusiveContent` block
+there. A Flutter plugin that wraps the library declares the dependency in its
+own `android/build.gradle`, and the app's settings add the repository.
+
+**Pinning.** Depend on an exact version, not `1.+` or `latest.release`: a
+released version's files never change. The `main` URL serves every version
+released so far. To pin the repository itself, put the release tag in place of
+`main`:
+
+```
+https://raw.githubusercontent.com/trustap/k_android_components/<version>
+```
+
+That URL serves that version and the ones before it, and nothing released
+after it, until you move it to a later tag.
+
+**Notes.**
+
+- The repository holds no sources jar. The library's module metadata still
+  names one, which only a request for the sources reads: an IDE that looks
+  for the library's sources finds none, and a build is not affected. The
+  javadoc jar is there.
+- raw.githubusercontent.com caches responses for up to 5 minutes, so a version
+  can take a few minutes to appear after its release, and a dynamic version
+  may see the older `maven-metadata.xml` in that time. Gradle's own cache keeps
+  every file it fetched, so builds do not go back to GitHub for them.
+- GitHub may limit how many requests one address makes; one build fetches
+  only the three files of this coordinate it needs (the POM, the module
+  metadata and the AAR), once, then reads Gradle's cache. A CI that starts
+  from an empty Gradle cache on every build should cache `~/.gradle/caches`,
+  as it does for Maven Central.
+- A repository manager in your own organisation, such as Nexus or
+  Artifactory, can proxy this repository: add
+  `https://raw.githubusercontent.com/trustap/k_android_components/main` as a
+  remote Maven repository, no authentication. Your builds then read the
+  library from your repository manager, with its own access control.
+- Or point Gradle at a git clone of this repository
+  (`https://github.com/trustap/k_android_components.git`), or of a mirror of
+  it in your organisation, instead of the HTTPS URL:
+  `url = uri(settingsDir.resolve("../k_android_components"))`, the clone
+  checked out at the release you depend on.
+
+### Stripe versions
+
+The library is built against `com.stripe:stripe-android` and `com.stripe:connect`
+23.19.0. Gradle picks the newest version any module asks for, one artifact at a
+time, so an app whose other dependencies bring a newer `stripe-android` (for
+example `flutter_stripe`, which brings 23.22.0 with `financial-connections`)
+gets that `stripe-android` but keeps `connect` at 23.19.0. Stripe releases its
+Android artifacts together, on one version: align `connect` to the app's
+`stripe-android` version,
+
+```kotlin
+// app/build.gradle.kts
+dependencies {
+    implementation("com.stripe:connect:23.22.0") // the app's stripe-android version
+}
+```
+
+and tell Trustap the version, so it is tested with the library.
+
+The Kotlin package is `com.trustap.components`. The library brings, as
+compile dependencies because their types are part of its API:
+
+| Dependency | Version | For |
+|---|---|---|
+| `com.stripe:stripe-android` | 23.19.0 or newer | the payment component's PaymentSheet |
+| `com.stripe:connect` | 23.19.0 or newer, the same line as stripe-android | identity verification (Stripe Connect's embedded account onboarding) |
+| `org.jetbrains.kotlinx:kotlinx-coroutines-android` | 1.10.2 or newer | the suspend API and the components' `StateFlow`s |
+| `androidx.compose.foundation`, `androidx.compose.ui` | 1.10.6 or newer | the components' UI |
+
+and `androidx.fragment:fragment-ktx` (1.8.9) and `com.squareup.okhttp3:okhttp`
+(4.12.0) at runtime. Gradle resolves the newest version any module of the app
+asks for. Stripe Connect merges the `CAMERA` permission (with the camera
+feature optional) into the app's manifest, for the document photos
+verification may ask for. The library needs no ProGuard / R8 rules of its own.
+
+The host app needs:
+
+| | Minimum |
+|---|---|
+| `minSdk` | 26 |
+| `compileSdk` | 36 (declared in the AAR metadata; Stripe's androidx dependencies need it too) |
+| Android Gradle Plugin | 8.9.1, the first with compileSdk 36 |
+| Kotlin | 2.1 (the classes are compiled at Kotlin language and API version 2.2) |
+
+## Usage
+
+One `Trustap` instance per signed-in user and partner origin; every
+component shares its credential, copy and look:
+
+```kotlin
+val trustap = Trustap(
+    context,
+    TrustapConfiguration(
+        baseUrl = partnerOrigin,
+        site = "kijiji",
+        locale = "en-CA",
+        appearance = TrustapAppearance.kijiji,
+        buyerScope = userId,
+    ),
+    tokenProvider = { forceRefresh -> session.trustapToken(refresh = forceRefresh) },
+)
+val payment = trustap.createPaymentElement(TrustapPaymentElementOptions(listingId = "11089408"))
+payment.on { event -> if (event is TrustapEvent.PaymentSucceeded) openOrders(event.transactionId) }
+
+// Compose:
+payment.Content()
+// A View-based screen:
+container.addView(payment.createView(context))
+```
+
+- Keep the components where they outlive a configuration change (a
+  `ViewModel`, the host's own screen state): a purchase in progress then
+  survives a rotation. Call them from the main thread.
+- The activity must be a `ComponentActivity` (a `FragmentActivity` or an
+  `AppCompatActivity` is one): Stripe's sheet is launched from it.
+- A view from `createView` stays mounted until its fragment's view or its
+  activity is destroyed, not when it is removed from its container: call
+  `createView` again in each `onCreateView` rather than keeping the view.
+- `trustap.update(tokenProvider = …, buyerScope = …)` is the account switch:
+  every live component starts over as the new user. `destroy()` ends a
+  component, or the instance with all of its components.
+- `TrustapConfiguration.appearance` themes the components, Stripe's sheet
+  and Stripe's onboarding (`TrustapAppearance.kijiji` is Kijiji's look); a
+  component's own `appearance` option merges over it. The variables are the
+  web's, plus `font`, an app font:
+
+  ```kotlin
+  val look = TrustapAppearance(
+      TrustapAppearance.Variables(
+          colorPrimary = "#373373",
+          buttonRadius = 4.0,
+          font = TrustapFont(
+              name = "Mulish",
+              resId = R.font.mulish, // res/font/mulish.xml, a font family with its weights
+              assets = listOf(
+                  TrustapFont.Asset("fonts/Mulish-Regular.ttf", weight = 400),
+                  TrustapFont.Asset("fonts/Mulish-Bold.ttf", weight = 700),
+              ),
+          ),
+      ),
+  )
+  ```
+
+  | Variable | Components | PaymentSheet | Connect onboarding |
+  |---|---|---|---|
+  | colours, `borderRadius`, `buttonRadius` | yes | yes | yes |
+  | `font.resId` (`R.font.…`) | yes | yes (text and pay button) | no: a web page |
+  | `font.assets` (files under `assets/`) | no | no | yes, by `font.name` |
+  | `fontFamily` (a CSS-like stack) | the first installed family | no | yes, as CSS |
+  | `fontSizeBase` | yes | no | no: Stripe's own size, as on the web |
+
+  Give the same family as `resId` and `assets` to have it everywhere; what is
+  left out keeps that part on `fontFamily`, else on its own type.
+- The other components, as on iOS and the web:
+
+  ```kotlin
+  val orders = trustap.createTransactionsElement(
+      TrustapTransactionsElementOptions(hostTransactions = myOrders, activeOnly = true, showControls = true),
+  )
+  orders.onSelectTransaction = { id -> openOverview(id) }
+  orders.onSelectHostTransaction = { order -> openMyOrder(order.id) }
+
+  val overview = trustap.createTransactionOverviewElement(TrustapTransactionOverviewElementOptions(id))
+  overview.onBack = ::goBack   // "Back"; unset, it goes back as the system's back does
+
+  val verification = trustap.createVerificationElement()
+  ```
+
+  The list and the overview are blocks of content for the host's own
+  vertically scrolling screen (`Modifier.verticalScroll`), not lazy lists
+  of their own: the list brings the selected row into view and asks for
+  older pages as its end scrolls into sight. `orders.refresh()` is what a
+  pull to refresh calls.
+- Without `onBack`, the overview's "Back" goes back as the system's back
+  does when there is somewhere to go back to (the host's navigation has a
+  back stack, or the activity sits on another one), as the web falls back to
+  `history.back()`; on the app's first screen there is none. Set `onBack` to
+  decide it yourself.
+- Identity verification opens Stripe Connect's onboarding over the
+  activity, which must be a `FragmentActivity` (an `AppCompatActivity` is
+  one) that calls `Trustap.onActivityCreate(this)` in its `onCreate`:
+  Connect registers its camera-permission and file pickers there. The
+  onboarding stays open through a configuration change (a rotation, dark
+  mode, the language): the recreated activity, readied the same way,
+  restores Stripe's dialog and verification goes on in it, so keep the
+  verification component where it outlives the activity, as the others.
+- Stripe's PaymentSheet reads its publishable key from the app-wide
+  `PaymentConfiguration`: the payment component sets Trustap's key just
+  before the sheet opens and restores a key the host had set once it closes.
+
+## Backend contract
+
+Every component makes one call, `POST {baseUrl}/api/trustap/do_action`, to the
+partner's proxy, with a JSON body `{"op": …, "site": …, "params": {…}}`:
+`listing_id` and `transaction_id` ride top-level (the proxy declares them), an
+op's own inputs under `params`, and `site` on every op when the configuration
+names one (an app sends no `Origin` for the proxy to read it from). The ops:
+
+- `transaction.create` (with an `Idempotency-Key` kept on the device until the
+  purchase is over), `transaction.get`, `transaction.list`;
+- the actions, `transaction.<camelCasedAction>` (`transaction.acceptPayment`,
+  `transaction.cancel`, `transaction.track`, …);
+- `kyc.createSession` (verification opens on it alone), `kyc.getStatus`;
+- `system.ping`.
+
+Instead of a `baseUrl`, a host can pass an `actionHandler` to `Trustap` and
+perform every `do_action` call itself (to enrich the payload and send it to its
+own backend). The two are exclusive: set exactly one.
+
+Errors come back as `{code, message | error, context?, trustap_code?}`.
+
+Auth is a **Bearer token** from a host-supplied provider callback
+(`TrustapTokenProvider`): the host returns its own user credential, or one its
+backend minted; no Trustap credential ships in the app. On a `401` the token is
+refreshed once, then the call fails with `auth_rejected`.
+
+## Changes and licence
+
+[CHANGELOG.md](CHANGELOG.md) lists every release and what changed in it. Only
+a new major version changes the API incompatibly. The licence is in
+[LICENSE](LICENSE).
