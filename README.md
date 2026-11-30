@@ -237,6 +237,7 @@ container.addView(payment.createView(context))
 
   val overview = trustap.createTransactionOverviewElement(TrustapTransactionOverviewElementOptions(id))
   overview.onBack = ::goBack   // "Back"; unset, it goes back as the system's back does
+  // overview.showBack = false // no "Back" at all: the screen has its own way back, or none
 
   val verification = trustap.createVerificationElement()
   ```
@@ -249,8 +250,22 @@ container.addView(payment.createView(context))
 - Without `onBack`, the overview's "Back" goes back as the system's back
   does when there is somewhere to go back to (the host's navigation has a
   back stack, or the activity sits on another one), as the web falls back to
-  `history.back()`; on the app's first screen there is none. Set `onBack` to
-  decide it yourself.
+  `history.back()`; on the app's first screen there is none. Android does
+  not say whether a screen was pushed, so the overview goes by its activity,
+  as it stands when the overview comes on screen and when its order loads or
+  changes: "Back" is there if the activity has an enabled back callback
+  (`onBackPressedDispatcher.hasEnabledCallbacks()`) or is not the first of
+  its task. The overview cannot tell whose callback that is: one that has
+  nothing to do with the overview's screen (a drawer's, a tab bar's, "press
+  again to exit") brings a "Back" that does whatever that callback does. A
+  tap goes to the activity's `onBackPressedDispatcher`: its enabled callback
+  runs or, with none, the activity finishes. An `onBackPressed()` override
+  in the activity is not called, and a tap that would leave the app (the
+  callback has gone since) does nothing. Set `onBack` to decide it yourself.
+- `overview.showBack = false` leaves "Back" out, with or without `onBack`:
+  for a screen with its own way back (a toolbar's arrow), or with none (the
+  overview on its own). It is `true` by default, and can change while the
+  overview is on screen.
 - Identity verification opens Stripe Connect's onboarding over the
   activity, which must be a `FragmentActivity` (an `AppCompatActivity` is
   one) that calls `Trustap.onActivityCreate(this)` in its `onCreate`:

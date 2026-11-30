@@ -8,6 +8,15 @@ Unreleased entries under its version and date.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-30
+
+### Added
+
+- `TrustapTransactionOverviewElement.showBack`, `true` by default: `false`
+  leaves the overview's "Back" out, with or without `onBack`, for a screen
+  with its own way back or with none. It can change while the overview is on
+  screen.
+
 ### Changed
 
 - The Maven repository on GitHub is now the public
@@ -17,6 +26,18 @@ Unreleased entries under its version and date.
   the build; the coordinate `com.trustap:kijiji_components_android` stays,
   and `1.0.0` to `1.0.2` are there with the same AAR, POM and module
   metadata. The repository holds no sources jar.
+
+### Fixed
+
+- Without `onBack`, the overview's "Back" no longer goes by how the
+  activity's back callbacks stood at the moment the overview's screen was
+  being composed: it looks once that has run its course, before the first
+  frame is drawn. A Compose `BackHandler` beside the overview, or a
+  fragment's callback bound to its view's lifecycle, brings "Back" from the
+  first frame rather than when the order has loaded; a fragment put on
+  screen by a transaction, with nothing to go back to, no longer gets a
+  "Back" while its order loads; and a "Back" whose callback has gone since
+  does nothing rather than close the activity.
 
 ## [1.0.2] - 2026-11-16
 
