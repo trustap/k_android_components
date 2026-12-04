@@ -8,6 +8,94 @@ Unreleased entries under its version and date.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-04
+
+### Added
+
+- `TrustapTransactionView.lastEventAt`: when the backend last recorded
+  something new about the transaction (`last_event_at`, beside each
+  transaction of `transaction.list`), and `updatedAt()`, the moment the list
+  places the row by: that, else when it was made. `TrustapOrders.sorted`
+  puts views in the list's order. The view's constructor takes
+  `lastEventAt` last, null by default.
+- `TrustapOrdersState.append` takes the token its page was asked for with
+  (`fetchedWith`; by default the one the list ends on), and drops a page
+  asked for with any other.
+
+### Changed
+
+- "Your orders" lists the Trustap transactions by last update, most recent
+  first, as the backend now does: an order that changes goes from its place
+  to the top when the first page is next fetched, never listed twice. It is
+  fetched on a pull to refresh, every `pollInterval` while a loaded row can
+  still change (or there is none), and when the list comes back in sight
+  when it is due (below). The date on a
+  Trustap row is the day of that update, where it was the day the order was
+  made. Host rows keep their `date`: give the day your order last changed
+  there to have the two kinds interleave alike. From a backend that does
+  not send `last_event_at`, the order and the dates are as before.
+- The list polls every 60 seconds by default (`pollInterval`,
+  `TrustapOrders.DEFAULT_POLL_INTERVAL`), where it was 15; a host's own
+  value still holds, at least 5 seconds, and 0 still turns polling off. It
+  polls only while it is on screen and the app is in the foreground (its
+  lifecycle at least STARTED), never in the background. The interval counts
+  from the first page's last fetch, whatever asked for it. A poll is never
+  made while a first page is on its way. A pull to refresh still fetches at
+  once, and a poll that fails still keeps the rows.
+- Back in sight (mounted again: a tab switch, a screen popped back to; or
+  on screen when the app returns to the foreground) the list keeps its rows
+  and fetches its first page at once only when the last fetch is
+  `pollInterval` old or more (always, with polling off), or a payment
+  Trustap confirmed (`payment:succeeded`) or an action
+  (`transaction:action`) went through a component of the same `Trustap`
+  instance since that fetch was asked for. Otherwise it fetches nothing
+  and the next poll comes the rest of the interval later; it was fetched
+  on every mount. Then the interval counts from there, with no burst for
+  the intervals missed. A list mounted without rows (the first time, or
+  after the first page failed) always loads. The mount reads whether the
+  app is in the foreground from the view's lifecycle, so a list first
+  mounted in the background fetches nothing until the app is in the
+  foreground.
+- Among Trustap rows of the same moment the greater transaction id comes
+  first, as the backend lists them (`TrustapOrders.merge`,
+  `TrustapOrdersState.views`); they kept the order they came in. A Trustap
+  row still comes before a host row of the same moment, and host rows keep
+  their own order.
+- `TrustapTransactionPage` reads the page token from `next_cursor`, then
+  from `next_before_transaction_id` and `next_before_id` as before.
+  `nextBeforeTransactionId` holds it, and `listTransactions(before:)` sends
+  it back unchanged in `params.before_transaction_id`: it is a place in the
+  list now, not a transaction id, and is only ever handed back as it came.
+- A refresh of the first page keeps the rows already in, even when only
+  the first page is in: a new or changed order joins at the top and the
+  rows it pushes down stay, where the first page fetched again used to
+  replace them. `TrustapOrdersState.refresh` starts over only when
+  nothing is in yet or in the cases below.
+- When none of the first page's rows is one the list already has unchanged
+  (ten or more orders changed between two fetches), or the first page is
+  the whole list, the list goes back to that page and loads the older ones
+  again on scroll, instead of keeping rows that may no longer follow on.
+- A page token the backend refuses (`invalid_cursor`,
+  `unknown_before_transaction_id`) starts the list over from its first page,
+  once, instead of leaving "Try again" at its end. A second refusal in a row
+  is reported there as before.
+
+### Fixed
+
+- A background refresh that landed while the second page was on its way,
+  with a new order on top, left the order pushed off the first page out of
+  the list until it was opened again. With only the first page in, the
+  refresh no longer replaces it: the order pushed off it stays, and the page
+  on its way lands. When the refresh does start the list over (see above),
+  the page asked for before it is dropped, and the next one is asked for
+  from where the list ends now.
+- An older page that landed after a refresh could put back the copy of an
+  order from before a change the refresh had shown.
+- While the list still had to start over (a tab or role change whose fetch
+  failed), scrolling to its end asked for the next page of the previous
+  list. Nothing older is asked for until the list has started over; if that
+  fails with the rows left on screen, "Try again" at its end starts it over.
+
 ## [1.1.0] - 2026-11-30
 
 ### Added

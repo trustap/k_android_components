@@ -247,6 +247,32 @@ container.addView(payment.createView(context))
   of their own: the list brings the selected row into view and asks for
   older pages as its end scrolls into sight. `orders.refresh()` is what a
   pull to refresh calls.
+
+  The Trustap rows are in the order of their last update, most recent
+  first, and each shows the day of it: an order that moves on (paid,
+  shipped, a complaint) goes from its place to the top, and is never listed
+  twice. Your own rows stand by their `date`, as before: give the day your
+  order last changed there to have the two kinds interleave alike. The list
+  fetches its first page again every `pollInterval` (60 seconds unless set,
+  at least 5; 0 turns it off), which is where whatever changed is, while it
+  is on screen, the app is in the foreground and one of the rows it has
+  loaded can still change (or it has none yet). It never polls in the
+  background, and the interval counts from the last fetch. Back in sight
+  (mounted again, or on screen when the app returns to the foreground) it
+  keeps its rows and fetches at once only when that fetch is an interval
+  old or more, or a payment or an action went through the SDK since;
+  otherwise it waits out the rest. A list mounted without rows always
+  loads, and one first mounted in the background waits for the
+  foreground. A pull to refresh fetches at once and starts the interval
+  over. Once every loaded order is
+  finished it stops asking, so a change to an older order that is not
+  loaded shows on a pull to refresh, or when the list comes back in sight
+  an interval or more after its last fetch.
+  The rows it has loaded stay, those the first page pushes down too, even
+  when only the first page is in. When ten or more orders changed between
+  two fetches it goes back to its first page, and loads the older ones
+  again as the user scrolls. From a backend that does not send
+  `last_event_at` yet, the rows stay in the order they were made.
 - Without `onBack`, the overview's "Back" goes back as the system's back
   does when there is somewhere to go back to (the host's navigation has a
   back stack, or the activity sits on another one), as the web falls back to
@@ -297,7 +323,23 @@ Instead of a `baseUrl`, a host can pass an `actionHandler` to `Trustap` and
 perform every `do_action` call itself (to enrich the payload and send it to its
 own backend). The two are exclusive: set exactly one.
 
-Errors come back as `{code, message | error, context?, trustap_code?}`.
+`transaction.list` answers one page, most recently updated first: each row
+with its `last_event_at` (RFC 3339, beside `transaction`), and a page token
+while more rows follow, as `next_cursor` and, the same value, as
+`next_before_transaction_id`. The components read the first of `next_cursor`,
+`next_before_transaction_id` and `next_before_id` that holds a value and send
+it back unchanged as `params.before_transaction_id` for the next page; the
+first page sends no `params`. The token is opaque: it is a place in the list
+(`cur1_…`), not a transaction id, so a proxy or an `actionHandler` must pass
+`before_transaction_id` through as it is and never validate or rebuild it. A
+backend that sends neither `last_event_at` nor `next_cursor` keeps working:
+its `next_before_transaction_id` is echoed the same way and its rows are
+ordered by `events.by_key.created`.
+
+Errors come back as `{code, message | error, context?, trustap_code?}`. When
+the backend refuses a page token (`400` `invalid_cursor` or
+`unknown_before_transaction_id`, as while its instances are being replaced),
+the orders list starts again from its first page, once.
 
 Auth is a **Bearer token** from a host-supplied provider callback
 (`TrustapTokenProvider`): the host returns its own user credential, or one its
