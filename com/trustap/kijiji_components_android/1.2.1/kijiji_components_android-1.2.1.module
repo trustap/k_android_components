@@ -1,0 +1,200 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.trustap",
+    "module": "kijiji_components_android",
+    "version": "1.2.1",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.7.1"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "com.stripe",
+          "module": "stripe-android",
+          "version": {
+            "requires": "23.19.0"
+          }
+        },
+        {
+          "group": "com.stripe",
+          "module": "connect",
+          "version": {
+            "requires": "23.19.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-coroutines-android",
+          "version": {
+            "requires": "1.10.2"
+          }
+        },
+        {
+          "group": "androidx.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.10.6"
+          }
+        },
+        {
+          "group": "androidx.compose.ui",
+          "module": "ui",
+          "version": {
+            "requires": "1.10.6"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "kijiji_components_android-1.2.1.aar",
+          "url": "kijiji_components_android-1.2.1.aar",
+          "size": 914596,
+          "sha512": "108d6109c6197f5bd444db184e2f570228ed35d0f09bff8c80db7e090e8534c64aa6a62bae743b46dd634980bcd1a6a400eb1c44be60d66365adcce748e7559f",
+          "sha256": "04c4a170e21f8d993af24be5e283d495bd79f415bc66bd54709b96ab6efa0060",
+          "sha1": "288f205e19c705f7ed5e24b7d7e11d4c1f177f2f",
+          "md5": "af7af7e1b086d1cda9842b78a3b74760"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "androidx.fragment",
+          "module": "fragment-ktx",
+          "version": {
+            "requires": "1.8.9"
+          }
+        },
+        {
+          "group": "com.squareup.okhttp3",
+          "module": "okhttp",
+          "version": {
+            "requires": "4.12.0"
+          }
+        },
+        {
+          "group": "com.stripe",
+          "module": "stripe-android",
+          "version": {
+            "requires": "23.19.0"
+          }
+        },
+        {
+          "group": "com.stripe",
+          "module": "connect",
+          "version": {
+            "requires": "23.19.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-coroutines-android",
+          "version": {
+            "requires": "1.10.2"
+          }
+        },
+        {
+          "group": "androidx.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.10.6"
+          }
+        },
+        {
+          "group": "androidx.compose.ui",
+          "module": "ui",
+          "version": {
+            "requires": "1.10.6"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "kijiji_components_android-1.2.1.aar",
+          "url": "kijiji_components_android-1.2.1.aar",
+          "size": 914596,
+          "sha512": "108d6109c6197f5bd444db184e2f570228ed35d0f09bff8c80db7e090e8534c64aa6a62bae743b46dd634980bcd1a6a400eb1c44be60d66365adcce748e7559f",
+          "sha256": "04c4a170e21f8d993af24be5e283d495bd79f415bc66bd54709b96ab6efa0060",
+          "sha1": "288f205e19c705f7ed5e24b7d7e11d4c1f177f2f",
+          "md5": "af7af7e1b086d1cda9842b78a3b74760"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "kijiji_components_android-1.2.1-sources.jar",
+          "url": "kijiji_components_android-1.2.1-sources.jar",
+          "size": 152085,
+          "sha512": "801b4bc691d9fc18d5369b1bd558fbd27f231376acec8d8685af4c80fe7350a099961b0362deef5003e68443a6f90147edd907ad04eb8e45ed8ee5dfe67eda31",
+          "sha256": "fec8440dfb320e204dbe409e7bdde4ad1f1d9fb9b2847e7e62d367e7708bd2f9",
+          "sha1": "0dadeb01a9e45d9c3c8c567d9b0b099af22643fe",
+          "md5": "cdf03305c7206a8f9fd8becba36faf5d"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseJavaDocPublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "javadoc",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "kijiji_components_android-1.2.1-javadoc.jar",
+          "url": "kijiji_components_android-1.2.1-javadoc.jar",
+          "size": 1310404,
+          "sha512": "666c1910f2a6b28a16e52f9a484b534ed502b815b7cad1ee5a1c8ae2c6f666deb03e0fe1b13309856ae059fdb5f8ed80f6b1436eca2ed66ae222de417e11b44d",
+          "sha256": "6e6124b788e8b5a26e9d32a8cf9670724913e36297bee84d7b89dc15890c468b",
+          "sha1": "68f182d46ebbe42ab52b9df92093291ea3118b8c",
+          "md5": "fa8eff96b83e003ac9d815676ecc9536"
+        }
+      ]
+    }
+  ]
+}

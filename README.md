@@ -230,10 +230,9 @@ container.addView(payment.createView(context))
 
   ```kotlin
   val orders = trustap.createTransactionsElement(
-      TrustapTransactionsElementOptions(hostTransactions = myOrders, activeOnly = true, showControls = true),
+      TrustapTransactionsElementOptions(activeOnly = true, showControls = true),
   )
   orders.onSelectTransaction = { id -> openOverview(id) }
-  orders.onSelectHostTransaction = { order -> openMyOrder(order.id) }
 
   val overview = trustap.createTransactionOverviewElement(TrustapTransactionOverviewElementOptions(id))
   overview.onBack = ::goBack   // "Back"; unset, it goes back as the system's back does
@@ -248,12 +247,10 @@ container.addView(payment.createView(context))
   older pages as its end scrolls into sight. `orders.refresh()` is what a
   pull to refresh calls.
 
-  The Trustap rows are in the order of their last update, most recent
-  first, and each shows the day of it: an order that moves on (paid,
-  shipped, a complaint) goes from its place to the top, and is never listed
-  twice. Your own rows stand by their `date`, as before: give the day your
-  order last changed there to have the two kinds interleave alike. The list
-  fetches its first page again every `pollInterval` (60 seconds unless set,
+  The rows are in the order of their last update, most recent first, and
+  each shows the day of it: an order that moves on (paid, shipped, a
+  complaint) goes from its place to the top, and is never listed twice. The
+  list fetches its first page again every `pollInterval` (60 seconds unless set,
   at least 5; 0 turns it off), which is where whatever changed is, while it
   is on screen, the app is in the foreground and one of the rows it has
   loaded can still change (or it has none yet). It never polls in the

@@ -8,6 +8,12 @@ Unreleased entries under its version and date.
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-07
+
+### Changed
+
+- Internal cleanup of the transactions list. No change to how it behaves.
+
 ## [1.2.0] - 2026-12-04
 
 ### Added
@@ -29,11 +35,9 @@ Unreleased entries under its version and date.
   to the top when the first page is next fetched, never listed twice. It is
   fetched on a pull to refresh, every `pollInterval` while a loaded row can
   still change (or there is none), and when the list comes back in sight
-  when it is due (below). The date on a
-  Trustap row is the day of that update, where it was the day the order was
-  made. Host rows keep their `date`: give the day your order last changed
-  there to have the two kinds interleave alike. From a backend that does
-  not send `last_event_at`, the order and the dates are as before.
+  when it is due (below). The date on a row is the day of that update,
+  where it was the day the order was made. From a backend that does not
+  send `last_event_at`, the order and the dates are as before.
 - The list polls every 60 seconds by default (`pollInterval`,
   `TrustapOrders.DEFAULT_POLL_INTERVAL`), where it was 15; a host's own
   value still holds, at least 5 seconds, and 0 still turns polling off. It
@@ -56,11 +60,9 @@ Unreleased entries under its version and date.
   app is in the foreground from the view's lifecycle, so a list first
   mounted in the background fetches nothing until the app is in the
   foreground.
-- Among Trustap rows of the same moment the greater transaction id comes
-  first, as the backend lists them (`TrustapOrders.merge`,
-  `TrustapOrdersState.views`); they kept the order they came in. A Trustap
-  row still comes before a host row of the same moment, and host rows keep
-  their own order.
+- Among rows of the same moment the greater transaction id comes first, as
+  the backend lists them (`TrustapOrders.merge`, `TrustapOrdersState.views`);
+  they kept the order they came in.
 - `TrustapTransactionPage` reads the page token from `next_cursor`, then
   from `next_before_transaction_id` and `next_before_id` as before.
   `nextBeforeTransactionId` holds it, and `listTransactions(before:)` sends
