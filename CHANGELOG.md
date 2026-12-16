@@ -8,6 +8,75 @@ Unreleased entries under its version and date.
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-16
+
+### Added
+
+- Shipping (`fullshipping`), where Trustap provides the seller a prepaid
+  label. The seller chooses it on the ad and Kijiji's backend sends it
+  with the listing, so the host sets nothing: when `transaction.create`
+  answers `409 delivery_required`, the payment component asks for the
+  buyer's Canadian address and creates the purchase with
+  `params.delivery`, on a new idempotency key. The checkout shows the
+  address with "Change", and "Shipping: Included" for a shipping price the
+  backend quoted that the purchase does not charge (never its amount, which
+  the total leaves out); `TrustapDeliveryRequirement`, `TrustapDeliveryStep`,
+  `TrustapDeliveryAddress`, `TrustapPostage`, and the payment component's
+  `delivery`, `confirmedDelivery`, `setDeliveryAddress`,
+  `continueDelivery` and `changeDelivery`.
+- `delivery` on `TrustapPaymentSession` and `TrustapTransactionView`
+  (`TrustapDelivery`: the mode, the buyer's address, the postage, and the
+  seller's own address and whether they confirmed it). The transaction
+  overview shows a "Delivery" card (the buyer's address to the buyer, the
+  buyer "Shipping: Included" for a quoted price the transaction does not
+  charge, the tracking details), "Shipped" and "Delivered" steps
+  for every shipped order, and the seller a note that the shipping label
+  is being prepared.
+- The seller's "Ship from" card on the overview: the address the label is
+  made out from, with "Confirm" and "Change" until they confirm it
+  (`transaction.confirmSellerAddress`; the action
+  `TrustapActionCode.ConfirmSellerAddress`, the overview's
+  `confirmSellerAddress`, `changeSellerAddress`, `setSellerAddress`,
+  `saveSellerAddress`, `cancelSellerAddressChange`, `sellerAddressDraft`,
+  and `TrustapOps.confirmSellerAddress`, which sends `seller_address`
+  top-level beside `transaction_id`). The seller's phone number is
+  optional (`TrustapDeliveryAddress.isValidSellerAddress`).
+- An unpaid purchase reopened later can change its address: "Change"
+  starts the step from the address the backend holds
+  (`TrustapPaymentElement.canChangeDelivery`).
+- The payment component recovers when the purchase can no longer take the
+  address on its key: `idempotency_key_reused` and `invalid_delivery_mode`
+  ask again on a fresh key without it, `postage_changed` sends it again on
+  a fresh key, and a second `delivery_required` right after the address
+  was given is a failure to show ("Shipping could not be set up for this
+  purchase"), not the step again. `409 invalid_state` (the payment
+  started since) asks again on the same key without the address and
+  shows the stored delivery with "the delivery can no longer be changed".
+- `TrustapDeliveryRequirement.currency` and `homeCarrier`: the home
+  estimate is the rate of the listing's only carrier, as the backend
+  quotes it. The delivery step shows it as "Shipping estimate".
+- "Pay" on a purchase that ships reads it again first and pays only while
+  the backend stores the delivery the checkout shows; changed by another
+  checkout, the checkout shows the stored delivery and says so
+  (`TrustapDelivery.revision` from `delivery_revision`,
+  `TrustapPaymentElement.isCheckingDelivery`,
+  `TrustapCheckout.checkDelivery`).
+- `deliveryRequirement` on `TrustapPaymentSession` and
+  `TrustapTransactionView` (`delivery_requirement`): "Change" on an unpaid
+  purchase starts the step from what the listing needs now.
+
+### Changed
+
+- Concurrent creates with different addresses are separate requests; a
+  create whose checkout moved on is never sent.
+- A purchase the backend made without the address (the listing stopped
+  shipping) shows the ordinary checkout.
+- A legacy address's `number` is read into `address_line_2`, never put
+  before the street address.
+- A `fullshipping` order's postage pays for the label: the seller's "You
+  receive" and the orders list no longer count it
+  (`TrustapTransactionView.sellerReceivesPostage`).
+
 ## [1.2.1] - 2026-12-07
 
 ### Changed

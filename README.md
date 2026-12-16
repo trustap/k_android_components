@@ -320,6 +320,52 @@ Instead of a `baseUrl`, a host can pass an `actionHandler` to `Trustap` and
 perform every `do_action` call itself (to enrich the payload and send it to its
 own backend). The two are exclusive: set exactly one.
 
+Shipping (`fullshipping`: Trustap provides the seller a prepaid label) is
+the seller's choice on the ad, sent by your backend with the listing it
+builds for `transaction.create`; the app sets nothing for it. For such a
+listing the first `transaction.create` answers `409 delivery_required`
+and creates nothing; its `context` says what the listing needs (`mode`,
+`types`, `carriers`, `package_size`, and `rates` when the price is known).
+The payment component then asks for the buyer's Canadian address and sends
+`transaction.create` again, on a new idempotency key, with
+`params.delivery`, `{"type": "home", "address": {"name", "address",
+"address_line_2"?, "town", "province", "postcode", "phone"}}`; it never
+sends a delivery mode. A proxy or an `actionHandler` must pass `params`
+through as it is: a second `delivery_required` right after the buyer gave
+the address is shown as a failure. An address the backend refuses is `400`
+`invalid_delivery`, and the buyer corrects it on the same step. A change
+refused with `409` `invalid_state` (the payment has started) shows the
+delivery your backend holds and says it can no longer change. Kijiji has
+no street `number`: the number is part of `address`, a unit or apartment
+is `address_line_2`. A listing your backend no longer sends shipping for
+takes the purchase without the address, and the checkout is the ordinary
+one. The step shows the home `rate` of the listing's only carrier as the
+shipping estimate, when there is one.
+
+`transaction.create`, `transaction.get` and each row of `transaction.list`
+answer `delivery` beside their other keys for a transaction that ships:
+`{"mode", "type", "address", "postage", "delivery_revision",
+"seller_address", "seller_address_confirmed"}`, each part only when there
+is one; an unpaid purchase that ships also carries `delivery_requirement`
+beside `delivery`, in the shape of `delivery_required`'s `context`, which
+"Change" starts the step from. Before "Pay" the checkout reads the
+purchase again with `transaction.get`: when another checkout changed its
+delivery since (`delivery_revision` or the address), it shows the stored
+one and asks the buyer to check it instead of paying. The buyer
+gets their own `address`, the seller never does; the seller, and only the
+seller, gets `seller_address`, the address the label is made out from.
+`postage`, `{"amount", "currency", "source", "strikethrough_amount"?}`, is
+the shipping price quoted for the delivery. Charged with the item
+(`pricing.amount_postage`), it is the price breakdown's "Shipping" line;
+not charged, the buyer sees "Shipping: Included", never its amount. It
+pays for the label, so the seller's "You receive" never includes it. The
+seller confirms their address, as it is or changed, on the overview's
+"Ship from" card with `transaction.confirmSellerAddress`: `transaction_id`
+and, when changed, `seller_address` (its phone number optional), both
+top-level in the body for your backend to put in `params`. It is offered
+as the action `confirm_seller_address` only at `payment_accepted`, before
+any tracking or label, and only until they do.
+
 `transaction.list` answers one page, most recently updated first: each row
 with its `last_event_at` (RFC 3339, beside `transaction`), and a page token
 while more rows follow, as `next_cursor` and, the same value, as
