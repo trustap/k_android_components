@@ -342,6 +342,20 @@ takes the purchase without the address, and the checkout is the ordinary
 one. The step shows the home `rate` of the listing's only carrier as the
 shipping estimate, when there is one.
 
+The app may pass the buyer's saved addresses, the preferred first, in
+`TrustapPaymentElementOptions(buyerAddresses = listOf(TrustapSavedAddress(address,
+label = "Home")))`, or later with `update(...)`: each a
+`TrustapDeliveryAddress` with the fields `params.delivery.address` carries
+(`name`, `address`, `addressLine2` for `address_line_2`, `town`,
+`province`, `postcode`, `phone`) and an optional label. The delivery step
+lists them above the address form and fills the form with the one chosen,
+the first when the form would start empty; an address the step already
+holds (the buyer's, or your backend's on "Change") is kept. An entry the
+form would refuse is dropped without an error, as is a repeat of an
+earlier address (whatever its label); at most 10 are shown. The address the buyer continues with goes out as
+`params.delivery`, as one typed; nothing else about the list is sent,
+emitted or stored on the device.
+
 `transaction.create`, `transaction.get` and each row of `transaction.list`
 answer `delivery` beside their other keys for a transaction that ships:
 `{"mode", "type", "address", "postage", "delivery_revision",

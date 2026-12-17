@@ -8,6 +8,44 @@ Unreleased entries under its version and date.
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-17
+
+### Added
+
+- `buyerAddresses` on `TrustapPaymentElementOptions` (`TrustapSavedAddress`:
+  a `TrustapDeliveryAddress` and an optional label), settable with
+  `update`: the buyer's saved addresses, the preferred first. The delivery
+  step lists them above the address form ("Saved addresses", "New
+  address"); choosing one fills the form, which stays editable, an edit
+  makes it "New address", and a step that opens empty takes the first. An
+  entry the form would refuse is dropped silently, as is a repeat of an
+  earlier address (whatever its label); at most 10 are offered. Never sent as they are, emitted or kept on the device;
+  the address chosen goes out as `params.delivery`, as one typed. The
+  step's `savedAddresses` and `selectedSavedAddress`, and the payment
+  component's `selectSavedAddress` and `selectNewAddress`.
+- French copy (Canadian French) for the locales `fr`, `fr-CA` and any
+  other `fr-*` (`TrustapL10n.fr`, `TrustapL10n.nativeFr`), the same as
+  kijiji_ios's and kijiji_js's, including "Adresses enregistrées" and
+  "Nouvelle adresse"; a bare `fr` formats amounts and dates as `fr-CA`.
+  Before, French got English copy with French number formatting.
+
+- `TrustapCheckout.itemHeader(session)` (`ItemHeader`: title, image URL,
+  price) and `TrustapCheckout.summary(session)`; `summary(pricing, postage)`
+  and `Row.strikethroughAmount`: when the backend's delivery quote is the
+  postage the pricing charges and a promotion lowered it, the "Shipping"
+  row shows the price before the promotion struck through, as the delivery
+  step did.
+- README: what the proxy passes in `params.listing` (`title`, `image_url`,
+  `shipping`).
+
+### Fixed
+
+- The checkout's item header draws the listing's `image_url` (the partner
+  backend's snake_case) even when an empty or unusable `imageUrl` is beside
+  it, drops the image instead of leaving a placeholder when it fails to
+  load, leaves out an empty title, and wraps a long title to two lines
+  before an ellipsis (one before).
+
 ## [1.3.0] - 2026-12-16
 
 ### Added
